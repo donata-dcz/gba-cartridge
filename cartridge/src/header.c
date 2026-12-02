@@ -48,6 +48,13 @@ int decode_branch(uint32_t raw, uint32_t *target)
     return 1;
 }
 
+uint32_t encode_branch(uint32_t target)
+{
+    uint32_t offset = (target - 8) / 4;
+
+    return ((uint32_t)ARM_BRANCH << 24) | (offset & 0x00FFFFFF);
+}
+
 int is_zero(const uint8_t *buf, size_t len)
 {
     size_t i = 0;

@@ -12,21 +12,39 @@ Découverte de la **Game Boy Advance** et de sa cartouche, à travers un "User G
 - Calcul et vérification du checksum
 - Gestion des erreurs (fichier absent, fichier trop petit)
 
-Testé sur des ROM officielles : le checksum calculé correspond à celui stocké dans la ROM.
+## Etape 2 : génération du header et bootstrap
 
-## Langage et outils
-
-- **Langage** : C (compilé avec `gcc`)
-- **Build** : `Makefile`
+- Commande `hdr gen` : ajoute un header valide devant un binaire (entry, logo, titre, valeur fixe, checksum)
+- Le logo Nintendo est copié depuis une ROM officielle (option `-l`)
+- `boot/bootstrap.S` : code assembleur ARM fourni par le sujet, qui remplit l'écran de rouge
+- `boot/gba.ld` : linker script fourni par le sujet, qui place le code à `0x080000c0`, juste après le header
+- Règle `make rom` : compile avec `arm-none-eabi-gcc`, extrait le binaire avec `objcopy`, puis ajoute le header avec `hdr gen`
 
 ## Compilation et utilisation
 
 ```
 make
-./cartridge rom.gba
+./cartridge hdr dump rom.gba
+./cartridge hdr gen -b binaire.bin -o sortie.gba [-n NOM] [-l ROM_OFFICIELLE]
 ```
 
-Exemple de sortie :
+Options de `hdr gen` :
+
+| Option | Rôle |
+|--------|------|
+| `-b`, `--binary` | binaire à mettre dans la cartouche (obligatoire) |
+| `-o`, `--output` | fichier ROM généré (obligatoire) |
+| `-n`, `--name` | nom interne de la cartouche (défaut : nom du binaire sans extension) |
+| `-l`, `--logo` | ROM officielle dont copier le logo Nintendo (sans elle, le logo est à zéro et la console refusera la cartouche) |
+
+Générer la cartouche du bootstrap :
+
+```
+make rom LOGO_ROM="rom.gba"
+./cartridge hdr dump test.gba
+```
+
+Exemple de sortie de `hdr dump` :
 
 ```
   rom.gba:
@@ -48,8 +66,10 @@ Exemple de sortie :
       └── our: 8e
 ```
 
-Le programme renvoie `84` en cas d'erreur (fichier introuvable, fichier trop petit ou aucun argument).
+Le programme renvoie `84` en cas d'erreur (fichier introuvable, fichier trop petit, option invalide ou aucun argument).
 
-## Etape 2 :
+## Langage et outils
 
-À venir.
+- **Langage** : C (compilé avec `gcc`)
+- **Build** : `Makefile`
+- **Cross-compilation** : `arm-none-eabi-gcc` et `arm-none-eabi-newlib` (pour `make rom`)
