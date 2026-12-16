@@ -12,9 +12,13 @@ MEMORY {
 }
 
 /* aggressively keep code binary and force it to be located at the start of the ROM
-*/
+ * @notes:
+ *   - the bootstrap lives in its own section (.text.boot) and is placed FIRST,
+ *     whatever the order of the files given to the compiler
+ *   - then comes all the other code */
 SECTIONS {
     .text : {
-        KEEP(*(.text));
+        KEEP(*(.text.boot));
+        KEEP(*(.text .text.*));
     } > rom
 }

@@ -21,11 +21,17 @@ CFLAGS = -Wall -Wextra -I include
 
 ARM_CC = arm-none-eabi-gcc
 ARM_OBJCOPY	= arm-none-eabi-objcopy
-ARM_FLAGS = -mcpu=arm7tdmi -mlittle-endian -nostdlib -T boot/gba.ld
+ARM_FLAGS = -mcpu=arm7tdmi -mlittle-endian -ffreestanding -nostdlib \
+	    -Wall -Wextra -I kernel/include -T boot/gba.ld \
+	    -Wl,-Map=$(MAP)
+
+KERNEL_SRC = kernel/main.c \
+	     kernel/driver/display.c
 
 ELF	= test.elf
 BIN	= test.bin
 ROM	= test.gba
+MAP	= gba.map
 
 all: $(NAME)
 
@@ -33,7 +39,7 @@ $(NAME): $(OBJ)
 	gcc -o $(NAME) $(OBJ)
 
 rom: $(NAME)
-	$(ARM_CC) $(ARM_FLAGS) -o $(ELF) boot/bootstrap.S
+	$(ARM_CC) $(ARM_FLAGS) -o $(ELF) boot/bootstrap.S $(KERNEL_SRC)
 	$(ARM_OBJCOPY) -O binary $(ELF) $(BIN)
 	./$(NAME) hdr gen -b $(BIN) -o $(ROM) $(if $(LOGO_ROM),-l "$(LOGO_ROM)",)
 
@@ -41,7 +47,7 @@ clean:
 	rm -f $(OBJ)
 
 fclean: clean
-	rm -f $(NAME) $(ELF) $(BIN) $(ROM)
+	rm -f $(NAME) $(ELF) $(BIN) $(ROM) $(MAP)
 
 re: fclean all
 
